@@ -1,6 +1,6 @@
 [package]
 name = "astrox-core"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [dependencies]
@@ -9,6 +9,7 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 walkdir = { workspace = true }
 fs2 = "0.4"
+tempfile = "3"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
-tempfile = "3"

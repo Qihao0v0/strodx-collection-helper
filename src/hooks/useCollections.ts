@@ -56,6 +56,17 @@ export async function importLevel(dataDir: string, inputPath: string, stripPv: b
   return invoke("import_level_cmd", { inputPath, stripPv, autoTag: autoTag || null });
 }
 
+export async function importLevels(
+  dataDir: string,
+  inputPaths: string[],
+  stripPv: boolean,
+  autoTags: string[],
+  overwrite: boolean,
+): Promise<string> {
+  await invoke("set_data_dir", { path: dataDir });
+  return invoke("import_levels_cmd", { inputPaths, stripPv, autoTags, overwrite });
+}
+
 export interface PvFileInfo { level_id: string; path: string; size: number; }
 export interface CleanupReport { files_deleted: number; bytes_freed: number; }
 

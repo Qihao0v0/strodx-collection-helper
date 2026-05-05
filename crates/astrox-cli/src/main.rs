@@ -11,7 +11,7 @@ use std::io::{self, Write};
 
 /// AstroDX Collection Helper — manage maimai DX chart collections.
 #[derive(Parser)]
-#[command(name = "astrox-cli", version = "0.1.0")]
+#[command(name = "astrox-cli", version = "0.2.0")]
 struct Cli {
     /// Path to the data directory (must contain levels/ and collections/)
     #[arg(short, long, default_value = "./mai")]
@@ -181,7 +181,7 @@ fn main() -> Result<()> {
         } => {
             let options = ImportOptions {
                 strip_pv: !no_strip_pv,
-                auto_tag,
+                auto_tags: auto_tag.into_iter().collect(),
                 overwrite,
             };
             let result = import_level(&data_dir, std::path::Path::new(&input_path), &options)

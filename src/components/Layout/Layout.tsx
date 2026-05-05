@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Outlet, useMatch } from "react-router-dom";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { useCollections, createCollection, deleteCollection, renameCollection, importLevel, scanPv, deleteAllPv, getCollectionSongs, tagSong, untagSong } from "../../hooks/useCollections";
+import { useCollections, createCollection, deleteCollection, renameCollection, importLevels, scanPv, deleteAllPv, getCollectionSongs, tagSong, untagSong } from "../../hooks/useCollections";
 import { useCharts } from "../../hooks/useCharts";
 import { useDataDir } from "../../contexts/DataContext";
 import { TagSidebar } from "../TagSidebar/TagSidebar";
@@ -159,17 +159,12 @@ export function Layout() {
     }
   };
 
-  const handleImport = async (inputPath: string, options: { stripPv: boolean; autoTag?: string; overwrite: boolean }) => {
-    try {
-      const result = await importLevel(dataDir, inputPath, options.stripPv, options.autoTag);
-      alert(`Import: ${result}`);
-      refetchCollections();
-      queryClient.invalidateQueries({ queryKey: ["charts", dataDir] });
-      queryClient.invalidateQueries({ queryKey: ["collection-songs", dataDir] });
-    } catch (e: any) {
-      alert(`Import failed: ${e}`);
-    }
-    setShowImport(false);
+  const handleImport = async (inputPaths: string[], options: { stripPv: boolean; autoTags: string[]; overwrite: boolean }) => {
+    const result = await importLevels(dataDir, inputPaths, options.stripPv, options.autoTags, options.overwrite);
+    refetchCollections();
+    queryClient.invalidateQueries({ queryKey: ["charts", dataDir] });
+    queryClient.invalidateQueries({ queryKey: ["collection-songs", dataDir] });
+    return result;
   };
 
   const handleCleanupScan = async () => {

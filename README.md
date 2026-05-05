@@ -90,13 +90,19 @@ mai/
 
 ### 导入谱面
 
-点击左侧 `Import`，选择一个包含 `maidata.txt` 的谱面文件夹。
+点击左侧 `Import`，可以选择：
+
+- 一个包含 `maidata.txt` 的谱面文件夹。
+- 一个或多个 `.adx` 文件。
+- 一个或多个 `.zip` 文件。
 
 导入时可以选择：
 
 - 是否跳过 `pv.mp4`
 - 是否覆盖已有谱面
-- 是否导入后自动加入某个标签
+- 是否导入后把这一批谱面统一加入一个或多个标签
+
+`.adx` 本质上会按 AstroDX 谱面包处理；如果你有多个 `.adx/.zip` 谱面包，可以一次性多选导入。
 
 ### 清理 pv.mp4
 
@@ -114,6 +120,7 @@ Release 附件中如果提供了 `astrox-cli.exe`，也可以用命令行操作�
 astrox-cli.exe --data-dir .\mai list
 astrox-cli.exe --data-dir .\mai search Future
 astrox-cli.exe --data-dir .\mai tags
+astrox-cli.exe --data-dir .\mai import ".\input\834_PANDORA PARADOXXX.adx" --auto-tag "Favorites"
 astrox-cli.exe --data-dir .\mai tag Future --collection "01. maimai"
 astrox-cli.exe --data-dir .\mai untag Future --collection "01. maimai"
 astrox-cli.exe --data-dir .\mai cleanup-pv --scan-only

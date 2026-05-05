@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/nicknisi/tauri/v2.0.0/crates/tauri-config-schema/schema.json",
   "productName": "AstroDX Collection Helper",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.astrodx.collection-helper",
   "build": {
     "beforeDevCommand": "pnpm dev",

@@ -1,13 +1,14 @@
 use crate::error::CoreError;
 use crate::fs::DataDir;
-use std::path::Path;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 
 /// Options for importing a level.
 pub struct ImportOptions {
     /// Skip pv.mp4 files (default: true). Set to false to include them.
     pub strip_pv: bool,
-    /// Auto-tag the imported level into this collection. None = no auto-tag.
-    pub auto_tag: Option<String>,
+    /// Auto-tag the imported level into these collections.
+    pub auto_tags: Vec<String>,
     /// Overwrite existing level folder (default: false).
     pub overwrite: bool,
 }
@@ -16,7 +17,7 @@ impl Default for ImportOptions {
     fn default() -> Self {
         Self {
             strip_pv: true,
-            auto_tag: None,
+            auto_tags: Vec::new(),
             overwrite: false,
         }
     }
@@ -29,8 +30,8 @@ pub struct ImportResult {
     pub files_skipped: Vec<String>,
 }
 
-/// Import a level from an input folder into the data directory's levels/.
-/// The input folder must contain at minimum a maidata.txt file.
+/// Import a level from an input folder, .zip, or .adx into the data directory's levels/.
+/// The source must contain at minimum a maidata.txt file.
 ///
 /// Files copied: maidata.txt, bg.* (jpg/png), track.mp3, and any unknown files.
 /// Files skipped (if strip_pv=true): pv.mp4.
@@ -45,12 +46,30 @@ pub fn import_level(
             input_path.display()
         )));
     }
-    if !input_path.is_dir() {
-        return Err(CoreError::InvalidName(
-            "Input path must be a directory".into(),
-        ));
+    if input_path.is_dir() {
+        return import_level_dir(data_dir, input_path, options, None);
     }
 
+    let ext = input_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if ext == "zip" || ext == "adx" {
+        return import_level_archive(data_dir, input_path, options);
+    }
+
+    Err(CoreError::InvalidName(
+        "Input path must be a directory, .zip, or .adx file".into(),
+    ))
+}
+
+fn import_level_dir(
+    data_dir: &DataDir,
+    input_path: &Path,
+    options: &ImportOptions,
+    forced_level_id: Option<String>,
+) -> Result<ImportResult, CoreError> {
     // Validate minimum requirements: maidata.txt must exist
     let maidata_src = input_path.join("maidata.txt");
     if !maidata_src.exists() {
@@ -61,11 +80,14 @@ pub fn import_level(
     }
 
     // Determine level_id from folder name
-    let level_id = input_path
-        .file_name()
-        .ok_or_else(|| CoreError::InvalidName("Input path has no folder name".into()))?
-        .to_string_lossy()
-        .to_string();
+    let level_id = match forced_level_id {
+        Some(id) => id,
+        None => input_path
+            .file_name()
+            .ok_or_else(|| CoreError::InvalidName("Input path has no folder name".into()))?
+            .to_string_lossy()
+            .to_string(),
+    };
 
     // Check if target already exists
     let target_dir = data_dir.level_path(&level_id);
@@ -107,7 +129,7 @@ pub fn import_level(
     }
 
     // Auto-tag if requested
-    if let Some(ref tag_name) = options.auto_tag {
+    for tag_name in &options.auto_tags {
         let mgr = crate::collection::CollectionManager::new(data_dir);
         // Try to create the tag first (ignore if already exists)
         match mgr.create(tag_name) {
@@ -123,6 +145,92 @@ pub fn import_level(
         files_copied,
         files_skipped,
     })
+}
+
+fn import_level_archive(
+    data_dir: &DataDir,
+    input_path: &Path,
+    options: &ImportOptions,
+) -> Result<ImportResult, CoreError> {
+    let level_id = input_path
+        .file_stem()
+        .ok_or_else(|| CoreError::InvalidName("Input file has no file name".into()))?
+        .to_string_lossy()
+        .to_string();
+    let temp_dir = tempfile::tempdir()?;
+    let extracted_dir = temp_dir.path().join(&level_id);
+    std::fs::create_dir_all(&extracted_dir)?;
+    extract_level_archive(input_path, &extracted_dir)?;
+    import_level_dir(data_dir, &extracted_dir, options, Some(level_id))
+}
+
+fn extract_level_archive(archive_path: &Path, target_dir: &Path) -> Result<(), CoreError> {
+    let file = std::fs::File::open(archive_path)?;
+    let mut archive = zip::ZipArchive::new(file)
+        .map_err(|e| CoreError::InvalidName(format!("Invalid archive: {}", e)))?;
+    let root = find_archive_root(&mut archive)?;
+
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
+            .map_err(|e| CoreError::InvalidName(format!("Invalid archive entry: {}", e)))?;
+        if entry.is_dir() {
+            continue;
+        }
+        let Some(relative_name) = archive_relative_file_name(entry.name(), root.as_deref()) else {
+            continue;
+        };
+        let dest = target_dir.join(relative_name);
+        let mut out = std::fs::File::create(dest)?;
+        let mut buf = Vec::new();
+        entry.read_to_end(&mut buf)?;
+        out.write_all(&buf)?;
+    }
+
+    if !target_dir.join("maidata.txt").exists() {
+        return Err(CoreError::NotFound(format!(
+            "maidata.txt not found in archive: {}",
+            archive_path.display()
+        )));
+    }
+
+    Ok(())
+}
+
+fn find_archive_root<R: Read + std::io::Seek>(
+    archive: &mut zip::ZipArchive<R>,
+) -> Result<Option<String>, CoreError> {
+    for i in 0..archive.len() {
+        let entry = archive
+            .by_index(i)
+            .map_err(|e| CoreError::InvalidName(format!("Invalid archive entry: {}", e)))?;
+        if entry.is_dir() {
+            continue;
+        }
+        let normalized = entry.name().replace('\\', "/");
+        if normalized == "maidata.txt" {
+            return Ok(None);
+        }
+        if let Some(prefix) = normalized.strip_suffix("/maidata.txt") {
+            return Ok(Some(prefix.to_string()));
+        }
+    }
+    Err(CoreError::NotFound(
+        "maidata.txt not found in archive".into(),
+    ))
+}
+
+fn archive_relative_file_name(name: &str, root: Option<&str>) -> Option<String> {
+    let normalized = name.replace('\\', "/");
+    let relative = match root {
+        Some(root) => normalized.strip_prefix(&format!("{}/", root))?,
+        None => normalized.as_str(),
+    };
+    if relative.contains('/') || relative.contains('\\') {
+        return None;
+    }
+    let path = PathBuf::from(relative);
+    path.file_name().map(|n| n.to_string_lossy().to_string())
 }
 
 #[cfg(test)]
@@ -179,6 +287,7 @@ mod tests {
 
         let options = ImportOptions {
             strip_pv: true,
+            auto_tags: Vec::new(),
             ..Default::default()
         };
         let result = import_level(&data_dir, &input, &options).unwrap();
@@ -194,6 +303,7 @@ mod tests {
 
         let options = ImportOptions {
             strip_pv: false,
+            auto_tags: Vec::new(),
             ..Default::default()
         };
         let result = import_level(&data_dir, &input, &options).unwrap();
@@ -230,6 +340,7 @@ mod tests {
         // Second import with overwrite=true
         let options = ImportOptions {
             overwrite: true,
+            auto_tags: Vec::new(),
             ..Default::default()
         };
         let result = import_level(&data_dir, &input, &options).unwrap();
@@ -253,7 +364,7 @@ mod tests {
         let input = create_input(&dir, "Tagged", false);
 
         let options = ImportOptions {
-            auto_tag: Some("AutoTags".into()),
+            auto_tags: vec!["AutoTags".into()],
             ..Default::default()
         };
         let result = import_level(&data_dir, &input, &options).unwrap();

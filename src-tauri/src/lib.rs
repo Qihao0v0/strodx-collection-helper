@@ -2,7 +2,7 @@ use astrox_core::fs::DataDir;
 use astrox_core::index::ChartIndex;
 use astrox_core::collection::CollectionManager;
 use astrox_core::game::MaiMai;
-use astrox_core::import::{import_level, ImportOptions};
+use astrox_core::import::{import_level, ImportOptions, ImportResult};
 use astrox_core::cleanup;
 use astrox_core::validate;
 use astrox_core::types::{CollectionSummary, ChartMeta, PvFile, CleanupReport, BrokenRef};
@@ -104,12 +104,61 @@ fn untag_song(state: tauri::State<AppState>, level_id: String, collection: Strin
     mgr.untag(&level_id, &collection).map_err(|e| e.to_string())
 }
 
+fn format_import_result(result: &ImportResult) -> String {
+    format!(
+        "Imported {}: {} files copied, {} skipped",
+        result.level_id,
+        result.files_copied.len(),
+        result.files_skipped.len()
+    )
+}
+
 #[tauri::command]
 fn import_level_cmd(state: tauri::State<AppState>, input_path: String, strip_pv: bool, auto_tag: Option<String>) -> Result<String, String> {
     let data_dir = get_data_dir(&state)?;
-    let options = ImportOptions { strip_pv, auto_tag, overwrite: false };
+    let options = ImportOptions {
+        strip_pv,
+        auto_tags: auto_tag.into_iter().collect(),
+        overwrite: false,
+    };
     let result = import_level(&data_dir, std::path::Path::new(&input_path), &options).map_err(|e| e.to_string())?;
-    Ok(format!("Imported {}: {} files copied, {} skipped", result.level_id, result.files_copied.len(), result.files_skipped.len()))
+    Ok(format_import_result(&result))
+}
+
+#[tauri::command]
+fn import_levels_cmd(
+    state: tauri::State<AppState>,
+    input_paths: Vec<String>,
+    strip_pv: bool,
+    auto_tags: Vec<String>,
+    overwrite: bool,
+) -> Result<String, String> {
+    let data_dir = get_data_dir(&state)?;
+    if input_paths.is_empty() {
+        return Err("No input selected".into());
+    }
+
+    let options = ImportOptions {
+        strip_pv,
+        auto_tags,
+        overwrite,
+    };
+    let mut lines = Vec::new();
+    let mut failed = Vec::new();
+
+    for input_path in &input_paths {
+        match import_level(&data_dir, std::path::Path::new(input_path), &options) {
+            Ok(result) => lines.push(format_import_result(&result)),
+            Err(e) => failed.push(format!("{}: {}", input_path, e)),
+        }
+    }
+
+    if !failed.is_empty() {
+        lines.push(format!("Failed: {}", failed.len()));
+        lines.extend(failed);
+    }
+
+    Ok(lines.join("\n"))
 }
 
 #[tauri::command]
@@ -141,7 +190,7 @@ pub fn run() {
             get_collections, get_collection_songs,
             create_collection, delete_collection, rename_collection,
             tag_song, untag_song,
-            import_level_cmd, scan_pv_cmd, delete_all_pv_cmd, validate_cmd,
+            import_level_cmd, import_levels_cmd, scan_pv_cmd, delete_all_pv_cmd, validate_cmd,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
