@@ -1,0 +1,8 @@
+.cleanup-step { margin-top: 16px; }
+.cleanup-step p { color: #ccc; margin-bottom: 12px; }
+.scan-btn, .delete-btn { background: #e94560; border: none; color: #fff; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; margin-right: 8px; }
+.scan-btn:disabled, .delete-btn:disabled { opacity: 0.5; }
+.cancel-btn { background: none; border: 1px solid #555; color: #aaa; padding: 10px 24px; border-radius: 6px; cursor: pointer; }
+.file-list { max-height: 200px; overflow-y: auto; margin: 12px 0; padding: 0; list-style: none; }
+.file-list li { padding: 4px 0; font-size: 13px; color: #aaa; border-bottom: 1px solid #1f3460; }
+.report { margin-top: 12px; padding: 10px; background: #16213e; border-radius: 6px; color: #4caf50; font-size: 14px; }

@@ -1,0 +1,12 @@
+[target.x86_64-pc-windows-msvc]
+rustflags = []
+
+[profile.dev]
+opt-level = 0
+debug = true
+incremental = true
+
+[profile.release]
+opt-level = 0
+lto = false
+incremental = false

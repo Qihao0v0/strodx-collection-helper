@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Frontend build output
+dist/
+
+# Rust and Tauri build output
+target/
+src-tauri/target/
+**/*.rs.bk
+
+# Native build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+*.pdb
+*.msi
+
+# Logs and temporary output
+*.log
+stdout.log
+stderr.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Local AstroDX data and import staging
+mai/
+input/
+
+# Sisyphus local evidence/state
+.sisyphus/
+
+# IDE/editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,13 @@
+[package]
+name = "astrox-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "astrox-cli"
+path = "src/main.rs"
+
+[dependencies]
+astrox-core = { path = "../astrox-core" }
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"

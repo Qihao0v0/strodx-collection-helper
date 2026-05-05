@@ -1,0 +1,19 @@
+.layout { display: flex; height: 100vh; background: #1a1a2e; color: #eee; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "Yu Gothic", sans-serif; }
+.sidebar { width: 220px; min-width: 220px; background: #16213e; padding: 16px; overflow-y: auto; transition: margin-left 0.3s; }
+.content { flex: 1; padding: 24px; overflow-y: auto; min-width: 0; }
+
+.data-dir-section { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #1f3460; }
+.data-dir-label { font-size: 11px; color: #888; word-break: break-all; margin-bottom: 6px; }
+.data-dir-btn { background: #0f3460; border: 1px solid #1f3460; color: #ccc; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; width: 100%; }
+.data-dir-btn:hover { border-color: #e94560; color: #e94560; }
+
+.no-data-dir { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 16px; text-align: center; }
+.no-data-dir h2 { font-size: 24px; }
+.no-data-dir p { color: #aaa; }
+.action-btn.primary { background: #e94560; border: none; color: #fff; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+
+@media (max-width: 800px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: 100%; min-width: 0; max-height: 40vh; }
+  .content { padding: 16px; }
+}
