@@ -16,6 +16,7 @@ src-tauri/target/
 *.dylib
 *.pdb
 *.msi
+release-assets/
 
 # Logs and temporary output
 *.log
